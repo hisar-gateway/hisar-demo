@@ -202,8 +202,8 @@ path `/users/:id` and backend path `/users/:id` answers
 `/demo/placeholder/user/1` with one user.
 
 An OpenAPI or Swagger file creates a service with all of its routes at once:
-**Catalog → Services → Import OpenAPI**. The 5-route cap counts the whole
-import.
+**Catalog → Services → Import OpenAPI**; a WSDL document does the same for a
+SOAP service with **Import WSDL**. The 5-route cap counts the whole import.
 
 ## What you get
 
@@ -220,8 +220,22 @@ import.
 - **Caller authentication** — RS256 JWT with rotating refresh tokens and reuse
   detection, scoped API keys, per-service access mode (public, API key, JWT)
   with required roles.
+- **Access policies** — allow and deny lists on an application, a service, a
+  route or a DB2API table: addresses and networks, countries, users and API
+  keys, User-Agent and Referer, each entry with a note and an optional expiry.
+  Every refusal is recorded with its reason, and the console explains which
+  policy or rule stops a given request.
+- **OpenAPI, Swagger 2.0 and WSDL import** — pasted or fetched from a URL, and
+  re-synced with the document later (new and changed operations are shown
+  before they are applied).
+- **Traffic tools** — shadow traffic to a second upstream, mock responses,
+  fault injection (delays and errors on a share of requests), per-service and
+  per-route CORS, gzip compression and redirect routes.
 - **Input validation, security headers, IP allow/deny lists**, request and
-  audit logging to Elasticsearch, OpenAPI import.
+  audit logging to Elasticsearch with copies to HTTP (NDJSON), Loki or syslog
+  destinations.
+- **Notifications** — Slack, Discord, webhooks and SMTP: severity-gated alerts,
+  licence expiry reminders and a daily security report.
 - **Admin console** in Turkish and English; changes reach every gateway
   instance over Redis Pub/Sub — no restart, no polling wait.
 
@@ -244,12 +258,12 @@ same installation and switched on without a restart.
 | **CAPTCHA** | Challenge on the login form after repeated failures; provider and thresholds are runtime settings |
 | **DB2API** | CRUD endpoints generated from PostgreSQL, MySQL, MariaDB, MSSQL, Oracle, MongoDB or SurrealDB — filtering, sorting, aggregation, declarative relations, row-level security. No application code |
 | **AI gateway** | OpenAI, Azure OpenAI, Anthropic and custom providers behind one endpoint; prepaid token wallets per caller, per-model daily free tiers, guardrails for prompt injection and PII, streaming, fallback providers, cost metrics |
-| **Data masking** | Five strategies — full, prefix, suffix, edges, stable hash — applied to responses and logs independently |
+| **Data masking** | Mask by field name, JSON or XML path, or value pattern, in replies and logs independently; five strategies — full, prefix, suffix, edges, stable hash — and a preview over a sample before saving |
 | **Advanced auth** | OIDC, LDAP / Active Directory, SAML 2.0, trusted proxy and external REST logins with just-in-time accounts and directory-driven roles; TOTP two-factor. Plain JWT / API-key authentication stays in the core |
 | **Identity provider** | A user directory of your own — users, groups, two-factor sign-in — served to your applications over OpenID Connect (authorization code with PKCE, consent, rotating refresh tokens, sign-out) and over LDAPS for applications that only speak LDAP; each application admits the groups you list |
 | **Advanced observability** | OpenTelemetry traces, Prometheus `/metrics`, provisioned Grafana dashboards |
-| **Notifications** | Slack, Discord, webhooks and SMTP; severity-gated alerts, licence expiry reminders, a daily security report |
 | **Developer portal** | Swagger UI, per-service OpenAPI export, API catalog |
+| **E-mail gateway** | Your applications send their mail with one REST call through one SMTP relay: templates, per-application rules and quotas; recipients, subjects and bodies never reach a log |
 
 ## Free edition and licensed
 

@@ -202,7 +202,8 @@ arka uç yolu `/users/:id` olan ikinci bir rota `/demo/placeholder/user/1`
 isteğine tek bir kullanıcıyla yanıt verir.
 
 Bir OpenAPI ya da Swagger dosyası, servisi bütün rotalarıyla tek seferde
-oluşturur: **Katalog → Servisler → OpenAPI İçe Aktar**. 5 rota tavanı içe
+oluşturur: **Katalog → Servisler → OpenAPI İçe Aktar**; bir WSDL belgesi aynı
+işi bir SOAP servisi için **WSDL İçe Aktar** ile yapar. 5 rota tavanı içe
 aktarmanın tamamını sayar.
 
 ## Neler var
@@ -220,8 +221,22 @@ aktarmanın tamamını sayar.
 - **Çağıran kimlik doğrulaması** — dönen yenileme jetonlu ve yeniden kullanım
   tespitli RS256 JWT, kapsamlı API anahtarları, servis başına erişim modu
   (herkese açık, API anahtarı, JWT) ve zorunlu roller.
+- **Erişim politikaları** — uygulama, servis, rota ya da DB2API tablosu için
+  izin ve engel listeleri: adresler ve ağlar, ülkeler, kullanıcılar ve API
+  anahtarları, User-Agent ve Referer; her kayıt bir not ve isteğe bağlı bitiş
+  tarihiyle. Her ret gerekçesiyle kaydedilir; konsol, verilen bir isteği hangi
+  politikanın ya da kuralın durdurduğunu açıklar.
+- **OpenAPI, Swagger 2.0 ve WSDL içe aktarma** — yapıştırarak ya da adresten
+  getirerek; sonra belgeyle yeniden eşitleme (yeni ve değişen işlemler
+  uygulanmadan önce gösterilir).
+- **Trafik araçları** — ikinci bir upstream'e gölge trafik, mock yanıtlar, hata
+  enjeksiyonu (isteklerin bir kısmına gecikme ve hata), servis ve rota başına
+  CORS, gzip sıkıştırma ve yönlendirme rotaları.
 - **Girdi doğrulama, güvenlik başlıkları, IP izin/engel listeleri**,
-  Elasticsearch'e istek ve denetim logları, OpenAPI içe aktarma.
+  Elasticsearch'e istek ve denetim logları; kopyaları HTTP (NDJSON), Loki ya da
+  syslog hedeflerine.
+- **Bildirimler** — Slack, Discord, webhook ve SMTP: önem derecesine göre
+  uyarılar, lisans bitiş hatırlatmaları ve günlük güvenlik raporu.
 - **Yönetim konsolu** Türkçe ve İngilizce; değişiklikler Redis Pub/Sub ile her ağ
   geçidi örneğine anında ulaşır — yeniden başlatma yok, bekleme yok.
 
@@ -244,12 +259,12 @@ kurulumda ve yeniden başlatmadan devreye girer.
 | **CAPTCHA** | Tekrarlanan başarısız denemelerden sonra giriş formunda doğrulama; sağlayıcı ve eşikler çalışma zamanı ayarı |
 | **DB2API** | PostgreSQL, MySQL, MariaDB, MSSQL, Oracle, MongoDB ya da SurrealDB'den üretilen CRUD uç noktaları — filtreleme, sıralama, toplama, bildirimsel ilişkiler, satır düzeyi güvenlik. Uygulama kodu yok |
 | **AI ağ geçidi** | OpenAI, Azure OpenAI, Anthropic ve özel sağlayıcılar tek uç noktanın arkasında; çağıran başına ön ödemeli jeton cüzdanı, model başına günlük ücretsiz hak, prompt injection ve kişisel veri korkulukları, akış, yedek sağlayıcılar, maliyet metrikleri |
-| **Veri maskeleme** | Yanıtlara ve loglara ayrı ayrı uygulanan beş strateji — tam, önek, sonek, kenarlar, kararlı hash |
+| **Veri maskeleme** | Alan adına, JSON ya da XML yoluna veya değer desenine göre, yanıtlarda ve loglarda ayrı ayrı; beş strateji — tam, önek, sonek, kenarlar, kararlı hash — ve kaydetmeden önce örnek üzerinde önizleme |
 | **Gelişmiş kimlik doğrulama** | OIDC, LDAP / Active Directory, SAML 2.0, güvenilir proxy ve harici REST girişleri; ilk girişte hesap açma ve dizinden gelen roller; TOTP iki faktör. Düz JWT / API anahtarı doğrulaması çekirdekte kalır |
 | **Kimlik sağlayıcı** | Size ait bir kullanıcı dizini — kullanıcılar, gruplar, iki faktörlü giriş — uygulamalarınıza OpenID Connect (PKCE'li yetkilendirme kodu, onay, dönen yenileme jetonları, oturum kapatma) ve yalnızca LDAP konuşan uygulamalar için LDAPS üzerinden sunulur; her uygulama listelediğiniz grupları kabul eder |
 | **Gelişmiş gözlemlenebilirlik** | OpenTelemetry izleri, Prometheus `/metrics`, hazır Grafana panoları |
-| **Bildirimler** | Slack, Discord, webhook ve SMTP; önem derecesine göre uyarılar, lisans bitiş hatırlatmaları, günlük güvenlik raporu |
 | **Geliştirici portalı** | Swagger UI, servis başına OpenAPI dışa aktarma, API kataloğu |
+| **E-posta geçidi** | Uygulamalarınız e-postalarını tek REST çağrısıyla, tek SMTP relay üzerinden gönderir: şablonlar, uygulama başına kurallar ve kotalar; alıcılar, konular ve gövdeler hiçbir loga girmez |
 
 ## Ücretsiz sürüm ve lisanslı
 
