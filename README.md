@@ -10,15 +10,16 @@ machines, licensed offline.
 
 This repository is the **free edition**: the same gateway, capped at **5 routes**
 and **10 requests per second per route**, with the licensed modules switched
-off. No account, no time limit. Upload a licence later from the admin console
-and the same installation goes to full capacity — no reinstall, no restart.
+off. No account, no time limit. Add a licence later — set your organisation in
+`.env`, restart, upload it from the admin console — and the same installation
+goes to full capacity, no reinstall.
 
 **Install on [Linux](#linux) · [macOS](#macos) · [Windows](#windows)** — a few
 minutes, most of them spent on the first download.
 
 > The gateway's source code is not published here. The images come from
 > `ghcr.io/hisar-gateway/apigateway-backend` and `-frontend`; this repository
-> holds only the Compose file, its `.env` and this guide.
+> holds only the Compose files, their `.env` and this guide.
 
 ## Install
 
@@ -56,6 +57,7 @@ You need:
    ```bash
    curl -LO https://github.com/hisar-gateway/hisar-demo/releases/latest/download/hisar-demo.zip
    unzip hisar-demo.zip && cd hisar-demo
+   docker compose -f setup.yml run --rm setup     # once: creates this installation's secrets in .env
    docker compose up -d
    docker compose logs apigateway | grep "INITIAL ADMIN"
    ```
@@ -78,6 +80,7 @@ Installing on a server that others can reach? Read
    ```bash
    curl -LO https://github.com/hisar-gateway/hisar-demo/releases/latest/download/hisar-demo.zip
    unzip hisar-demo.zip && cd hisar-demo
+   docker compose -f setup.yml run --rm setup     # once: creates this installation's secrets in .env
    docker compose up -d
    docker compose logs apigateway | grep "INITIAL ADMIN"
    ```
@@ -95,6 +98,7 @@ Installing on a server that others can reach? Read
    Invoke-WebRequest https://github.com/hisar-gateway/hisar-demo/releases/latest/download/hisar-demo.zip -OutFile hisar-demo.zip -UseBasicParsing
    Expand-Archive hisar-demo.zip -DestinationPath .
    cd hisar-demo
+   docker compose -f setup.yml run --rm setup     # once: creates this installation's secrets in .env
    docker compose up -d
    docker compose logs apigateway | Select-String "INITIAL ADMIN"
    ```
@@ -104,6 +108,14 @@ Installing on a server that others can reach? Read
 
 Prefer git? `git clone https://github.com/hisar-gateway/hisar-demo.git` brings
 the same files; its `main` branch follows the newest release.
+
+**The setup command.** The bundle ships no secret. `setup.yml` creates three
+in `.env`, for this installation only: the key that encrypts stored upstream
+secrets (`SERVICE_ENC_KEY`) and the SurrealDB and Redis passwords. It runs
+once, before the first start; a value that is already set is never replaced,
+and `docker compose up -d` stops with a pointer to it while one is empty.
+Keep a copy of `.env` with your backups — the stored secrets can only be read
+with the key they were written with.
 
 ## Sign in
 
@@ -220,6 +232,9 @@ SOAP service with **Import WSDL**. The 5-route cap counts the whole import.
 - **Caller authentication** — RS256 JWT with rotating refresh tokens and reuse
   detection, scoped API keys, per-service access mode (public, API key, JWT)
   with required roles.
+- **Console accounts** — TOTP two-factor sign-in with recovery codes;
+  administrators can be required to pass it before using their rights, and
+  administrator rights can be granted with an end date and a reason.
 - **Access policies** — allow and deny lists on an application, a service, a
   route or a DB2API table: addresses and networks, countries, users and API
   keys, User-Agent and Referer, each entry with a note and an optional expiry.
@@ -259,7 +274,7 @@ same installation and switched on without a restart.
 | **DB2API** | CRUD endpoints generated from PostgreSQL, MySQL, MariaDB, MSSQL, Oracle, MongoDB or SurrealDB — filtering, sorting, aggregation, declarative relations, row-level security. No application code |
 | **AI gateway** | OpenAI, Azure OpenAI, Anthropic and custom providers behind one endpoint; prepaid token wallets per caller, per-model daily free tiers, guardrails for prompt injection and PII, streaming, fallback providers, cost metrics |
 | **Data masking** | Mask by field name, JSON or XML path, or value pattern, in replies and logs independently; five strategies — full, prefix, suffix, edges, stable hash — and a preview over a sample before saving |
-| **Advanced auth** | OIDC, LDAP / Active Directory, SAML 2.0, trusted proxy and external REST logins with just-in-time accounts and directory-driven roles; TOTP two-factor. Plain JWT / API-key authentication stays in the core |
+| **Advanced auth** | OIDC, LDAP / Active Directory, SAML 2.0, trusted proxy and external REST logins with just-in-time accounts and directory-driven roles. Plain JWT / API-key authentication and console two-factor stay in the core |
 | **Identity provider** | A user directory of your own — users, groups, two-factor sign-in — served to your applications over OpenID Connect (authorization code with PKCE, consent, rotating refresh tokens, sign-out) and over LDAPS for applications that only speak LDAP; each application admits the groups you list |
 | **Advanced observability** | OpenTelemetry traces, Prometheus `/metrics`, provisioned Grafana dashboards |
 | **Developer portal** | Swagger UI, per-service OpenAPI export, API catalog |
@@ -273,7 +288,7 @@ same installation and switched on without a restart.
 | Requests per second | 10 per route | gateway-wide `max_rps` from the licence (0 = unlimited) |
 | Licensed modules | off | the modules on your licence |
 | Time limit | none | licence term, 60-day expiry warning |
-| Activation | included | upload the licence file in **Operations → License** — takes effect at once |
+| Activation | included | set `ORG_ID` in `.env` to the licence's organisation, `docker compose up -d`, then upload the licence file in **Operations → License** — takes effect at once (see [Licence](#licence)) |
 
 A request over the cap gets `429 License RPS limit exceeded (… req/s per route — restricted mode)`;
 the sixth route is refused with `403 Route limit exceeded: 5/5`.
@@ -294,7 +309,16 @@ Run them in the `hisar-demo` folder.
 `latest` — then run `docker compose pull` and `docker compose up -d`; the data
 stays. The zip on each [release](https://github.com/hisar-gateway/hisar-demo/releases)
 pins its own version. The registry keeps recent releases only, so an old
-version eventually stops downloading.
+version eventually stops downloading. Taking the files of a newer zip instead?
+Keep your own `.env`: it holds the secrets your data was created with. (An
+installation from a bundle that still shipped them filled in keeps working
+with those; the setup command and the gateway log say so, and how to replace
+them.) A licence is valid only when `ORG_ID` in `.env` names its organisation:
+if you uploaded a licence while `ORG_ID` was empty, set `ORG_ID` to its
+organisation before you upgrade — `org_id` in `GET /api/admin/system/license`,
+also the name of the file **Operations → License → Export** saves
+(`<org_id>.license.json`) — or the upgraded gateway runs as the free edition
+until you set it and run `docker compose up -d`.
 
 **Uninstall.** `docker compose down -v --rmi all`, then delete the folder.
 
@@ -305,6 +329,8 @@ version eventually stops downloading.
 | `port is already allocated` or `address already in use` | Another program uses 8080 or 3000 — [choose other ports](#ports) |
 | `Cannot connect to the Docker daemon` or `error during connect` | Docker is not running: start Docker Desktop, or `sudo systemctl start docker` on Linux |
 | `exec format error` | An ARM machine — the images are amd64-only for now |
+| `required variable … is missing a value: first run 'docker compose -f setup.yml run --rm setup'` | The secrets of this installation are not in `.env` yet — run that command, then `docker compose up -d` again |
+| The setup command says `This installation already has data` | `.env` lost its secrets but the data of an earlier start is still there — put back the `.env` that data was created with, or start over with `docker compose down -v` |
 | No `INITIAL ADMIN` line | The gateway is still starting — wait a minute and run the command again. If the data already holds a user from an earlier start, see [Sign in](#sign-in) |
 | `apigateway` stays `starting` or turns `unhealthy` | `docker compose logs apigateway` says why. It waits for SurrealDB, Redis and Elasticsearch first; on Apple silicon the first start takes longer |
 | `elasticsearch` exits with code 137 | It ran out of memory — give Docker more (on macOS: Docker Desktop → Settings → Resources) |
@@ -314,7 +340,11 @@ version eventually stops downloading.
 ## Notes
 
 - Swagger UI (`/swagger-ui`) and `/metrics` belong to licensed modules (Developer
-  Portal, Advanced Observability) and answer 404 in the free edition.
+  Portal, Advanced Observability) and answer 404 in the free edition. With a
+  licence they still answer nobody until you list who may call them: this
+  layout has no separate entrypoint that keeps them off the API port, so
+  `.env` closes them (`DOCS_ALLOW_CIDRS`, `METRICS_ALLOW_CIDRS`) and explains
+  which address to put there.
 - This is an evaluation layout: one gateway, plain HTTP and a signing key
   created at start. Production installations run several gateways behind a TLS
   edge, with the admin console and API traffic on separate entrypoints.
@@ -325,3 +355,18 @@ Licences are per organization, signed offline (Ed25519) and uploaded in the
 admin console under **Operations → License**; a licence unlocks the modules and
 capacity it names and warns 60 days before it expires. For pricing and a
 licence, see [hisar-gateway.com](https://hisar-gateway.com).
+
+A licence is valid only on an installation whose `ORG_ID` names its
+organisation. The bundle's `.env` ships `ORG_ID=demo`, the placeholder of an
+installation without a licence; no licence is issued to `demo`. To activate a
+licence — a trial licence included:
+
+1. Put `ORG_ID=<the organisation named in the licence e-mail or the licence>`
+   in `.env`.
+2. Run `docker compose up -d` (the gateway restarts with it).
+3. Upload the `.lic` file in **Operations → License**.
+
+Uploaded while `ORG_ID` is still `demo`, the licence is refused with
+`Invalid license: this license is for the organisation 'X' and ORG_ID is not set: set ORG_ID=X, restart the gateway, then load the license`;
+with another organisation in `ORG_ID`, with
+`Invalid license: this license is for the organisation 'X', this gateway's ORG_ID is 'Y'`.

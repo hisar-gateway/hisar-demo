@@ -1,0 +1,105 @@
+# Hisar API Gateway — free edition, first-start setup
+#
+#   docker compose -f setup.yml run --rm setup
+#
+# Creates the three secrets of this installation in .env, once, before the
+# first `docker compose up -d`:
+#   SERVICE_ENC_KEY     encrypts stored upstream / identity-provider secrets
+#   DATABASE_PASSWORD   SurrealDB
+#   REDIS_PASSWORD      Redis
+# Every installation gets its own — nothing secret ships in the bundle. A value
+# that is already set is never replaced, so running it again changes nothing.
+# It refuses to make new values when the data of an earlier start exists (they
+# would not open it) and says what to do instead.
+#
+# It runs in the Redis image the stack downloads anyway, for its shell only,
+# without a network.
+
+name: hisar-demo
+
+services:
+  setup:
+    image: redis:7-alpine
+    network_mode: none
+    working_dir: /bundle
+    volumes:
+      - .:/bundle
+      # Read-only, to see whether a database from an earlier start exists.
+      - surrealdb_data:/existing/surrealdb:ro
+    entrypoint: ["/bin/sh", "-c"]
+    # `$$` is Compose's escape for a literal `$`: the script below reaches the
+    # shell with single dollars.
+    command:
+      - |
+        set -eu
+        umask 077
+        cd /bundle
+        if [ ! -f .env ]; then
+          echo "No .env here - run this inside the unzipped hisar-demo folder." >&2
+          exit 1
+        fi
+
+        # value NAME - what .env gives NAME (its last line wins, as in Compose).
+        value() { sed -n "s/^$$1=//p" .env | tail -n 1 | tr -d '\r'; }
+        # put NAME VALUE - fill NAME's line, or add one. .env is rewritten in
+        # place, so it keeps its owner.
+        put() {
+          awk -v k="$$1" -v v="$$2" '
+            index($$0, k "=") == 1 { if (!done) print k "=" v; done = 1; next }
+            { print }
+            END { if (!done) print k "=" v }' .env > /tmp/env.new
+          cat /tmp/env.new > .env
+          rm -f /tmp/env.new
+          # It now holds this installation's own secrets: the owner's only.
+          chmod 600 .env 2>/dev/null || true
+        }
+        digest() { printf '%s' "$$1" | sha256sum | cut -d' ' -f1; }
+
+        missing=""
+        for name in SERVICE_ENC_KEY DATABASE_PASSWORD REDIS_PASSWORD; do
+          if [ -z "$$(value "$$name")" ]; then missing="$$missing $$name"; fi
+        done
+
+        # Data from an earlier start: the database only opens with the password it
+        # was created with, and its stored secrets only with the key they were
+        # encrypted with. New values would lock this installation out of its own
+        # data, so none are made.
+        if [ -n "$$missing" ] && [ -n "$$(ls -A /existing/surrealdb 2>/dev/null)" ]; then
+          echo "Not set in .env:$$missing" >&2
+          echo "This installation already has data, created with other values, so new ones are not generated." >&2
+          echo "  - Keep the data: copy SERVICE_ENC_KEY, DATABASE_PASSWORD and REDIS_PASSWORD from the .env it was created with (bundles before this one shipped them filled in), then run 'docker compose up -d'." >&2
+          echo "  - Start over: 'docker compose down -v' deletes the data; then run this command again." >&2
+          exit 1
+        fi
+
+        for name in $$missing; do
+          if [ "$$name" = SERVICE_ENC_KEY ]; then
+            put "$$name" "$$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
+          else
+            put "$$name" "$$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          fi
+          echo "Generated $$name."
+        done
+
+        # The values bundles before this one shipped to every installation,
+        # recognised by their SHA-256 (the values themselves are not kept here).
+        published=""
+        if [ "$$(digest "$$(value SERVICE_ENC_KEY)")" = 276cafb94db2101712bc980dac932a78c3de3393958e46831ca8cf9a0f4896bb ]; then published="$$published SERVICE_ENC_KEY"; fi
+        if [ "$$(digest "$$(value DATABASE_PASSWORD)")" = 447b6a2b7153d754916c7cca4cae050b7bd36cea971ddba40e5a611c5439a05d ]; then published="$$published DATABASE_PASSWORD"; fi
+        if [ "$$(digest "$$(value REDIS_PASSWORD)")" = 7a1f54ee9ab81e2524d0a6b15c53b0bc3e1738df1c576cb6bc8e85e1e804690b ]; then published="$$published REDIS_PASSWORD"; fi
+        if [ -n "$$published" ]; then
+          echo "WARNING: .env still holds values that were published with earlier bundles:$$published"
+          echo "  The installation keeps working with them. They are public: fine for an evaluation on your own machine, not for anything that stays."
+          echo "  REDIS_PASSWORD can be replaced at any time (change it in .env, then 'docker compose up -d')."
+          echo "  DATABASE_PASSWORD and SERVICE_ENC_KEY are tied to the existing data. To replace them: 'docker compose down -v' (deletes the data), empty the three lines in .env, run this command again and set the gateway up anew."
+        fi
+
+        if [ -n "$$missing" ]; then
+          echo "The secrets of this installation are in .env. Keep a copy of that file with your backups: without SERVICE_ENC_KEY the stored upstream secrets cannot be read."
+        elif [ -z "$$published" ]; then
+          echo "Nothing to do: the three secrets are already set."
+        fi
+        echo "Next: docker compose up -d"
+
+volumes:
+  surrealdb_data:

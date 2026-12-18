@@ -10,15 +10,16 @@ makinelerinizde çalışır, çevrimdışı lisanslanır.
 
 Bu repo **ücretsiz sürümdür**: aynı ağ geçidi, **5 rota** ve **rota başına
 saniyede 10 istek** tavanıyla; lisanslı modüller kapalı. Hesap yok, süre sınırı
-yok. Daha sonra yönetim konsolundan lisans yükleyin; aynı kurulum yeniden
-kurmadan, yeniden başlatmadan tam kapasiteye geçer.
+yok. Daha sonra lisans ekleyin — `.env`'e kurumunuzu yazın, yeniden başlatın,
+yönetim konsolundan yükleyin — aynı kurulum yeniden kurmadan tam kapasiteye
+geçer.
 
 **Kurulum: [Linux](#linux) · [macOS](#macos) · [Windows](#windows)** — birkaç
 dakika, çoğu ilk indirmeyle geçer.
 
 > Ağ geçidinin kaynak kodu burada yayınlanmaz. İmajlar
 > `ghcr.io/hisar-gateway/apigateway-backend` ve `-frontend` paketlerinden gelir;
-> bu repoda yalnızca Compose dosyası, `.env` ve bu kılavuz bulunur.
+> bu repoda yalnızca Compose dosyaları, `.env` ve bu kılavuz bulunur.
 
 ## Kurulum
 
@@ -56,6 +57,7 @@ Gerekenler:
    ```bash
    curl -LO https://github.com/hisar-gateway/hisar-demo/releases/latest/download/hisar-demo.zip
    unzip hisar-demo.zip && cd hisar-demo
+   docker compose -f setup.yml run --rm setup     # bir kez: bu kurulumun sırlarını .env içinde üretir
    docker compose up -d
    docker compose logs apigateway | grep "INITIAL ADMIN"
    ```
@@ -78,6 +80,7 @@ Başkalarının erişebildiği bir sunucuya mı kuruyorsunuz? İlk başlatmadan 
    ```bash
    curl -LO https://github.com/hisar-gateway/hisar-demo/releases/latest/download/hisar-demo.zip
    unzip hisar-demo.zip && cd hisar-demo
+   docker compose -f setup.yml run --rm setup     # bir kez: bu kurulumun sırlarını .env içinde üretir
    docker compose up -d
    docker compose logs apigateway | grep "INITIAL ADMIN"
    ```
@@ -95,6 +98,7 @@ Başkalarının erişebildiği bir sunucuya mı kuruyorsunuz? İlk başlatmadan 
    Invoke-WebRequest https://github.com/hisar-gateway/hisar-demo/releases/latest/download/hisar-demo.zip -OutFile hisar-demo.zip -UseBasicParsing
    Expand-Archive hisar-demo.zip -DestinationPath .
    cd hisar-demo
+   docker compose -f setup.yml run --rm setup     # bir kez: bu kurulumun sırlarını .env içinde üretir
    docker compose up -d
    docker compose logs apigateway | Select-String "INITIAL ADMIN"
    ```
@@ -104,6 +108,14 @@ Başkalarının erişebildiği bir sunucuya mı kuruyorsunuz? İlk başlatmadan 
 
 git'i mi tercih ediyorsunuz? `git clone https://github.com/hisar-gateway/hisar-demo.git`
 aynı dosyaları getirir; `main` dalı en yeni sürümü izler.
+
+**Kurulum komutu.** Paket hiçbir sır taşımaz. `setup.yml`, `.env` içinde
+yalnızca bu kuruluma ait üç sır üretir: saklanan upstream sırlarını şifreleyen
+anahtar (`SERVICE_ENC_KEY`) ile SurrealDB ve Redis parolaları. İlk başlatmadan
+önce bir kez çalışır; dolu bir değeri asla değiştirmez, biri boşken de
+`docker compose up -d` bu komutu göstererek durur. `.env` dosyasının bir
+kopyasını yedeklerinizle birlikte saklayın — saklanan sırlar yalnızca
+yazıldıkları anahtarla okunabilir.
 
 ## Giriş
 
@@ -221,6 +233,9 @@ aktarmanın tamamını sayar.
 - **Çağıran kimlik doğrulaması** — dönen yenileme jetonlu ve yeniden kullanım
   tespitli RS256 JWT, kapsamlı API anahtarları, servis başına erişim modu
   (herkese açık, API anahtarı, JWT) ve zorunlu roller.
+- **Konsol hesapları** — kurtarma kodlu TOTP iki adımlı giriş; yöneticilerden
+  yetkilerini kullanmadan önce bu adım istenebilir, yönetici yetkisi bitiş
+  tarihi ve gerekçeyle verilebilir.
 - **Erişim politikaları** — uygulama, servis, rota ya da DB2API tablosu için
   izin ve engel listeleri: adresler ve ağlar, ülkeler, kullanıcılar ve API
   anahtarları, User-Agent ve Referer; her kayıt bir not ve isteğe bağlı bitiş
@@ -260,7 +275,7 @@ kurulumda ve yeniden başlatmadan devreye girer.
 | **DB2API** | PostgreSQL, MySQL, MariaDB, MSSQL, Oracle, MongoDB ya da SurrealDB'den üretilen CRUD uç noktaları — filtreleme, sıralama, toplama, bildirimsel ilişkiler, satır düzeyi güvenlik. Uygulama kodu yok |
 | **AI ağ geçidi** | OpenAI, Azure OpenAI, Anthropic ve özel sağlayıcılar tek uç noktanın arkasında; çağıran başına ön ödemeli jeton cüzdanı, model başına günlük ücretsiz hak, prompt injection ve kişisel veri korkulukları, akış, yedek sağlayıcılar, maliyet metrikleri |
 | **Veri maskeleme** | Alan adına, JSON ya da XML yoluna veya değer desenine göre, yanıtlarda ve loglarda ayrı ayrı; beş strateji — tam, önek, sonek, kenarlar, kararlı hash — ve kaydetmeden önce örnek üzerinde önizleme |
-| **Gelişmiş kimlik doğrulama** | OIDC, LDAP / Active Directory, SAML 2.0, güvenilir proxy ve harici REST girişleri; ilk girişte hesap açma ve dizinden gelen roller; TOTP iki faktör. Düz JWT / API anahtarı doğrulaması çekirdekte kalır |
+| **Gelişmiş kimlik doğrulama** | OIDC, LDAP / Active Directory, SAML 2.0, güvenilir proxy ve harici REST girişleri; ilk girişte hesap açma ve dizinden gelen roller. Düz JWT / API anahtarı doğrulaması ve konsolda iki adımlı doğrulama çekirdekte kalır |
 | **Kimlik sağlayıcı** | Size ait bir kullanıcı dizini — kullanıcılar, gruplar, iki faktörlü giriş — uygulamalarınıza OpenID Connect (PKCE'li yetkilendirme kodu, onay, dönen yenileme jetonları, oturum kapatma) ve yalnızca LDAP konuşan uygulamalar için LDAPS üzerinden sunulur; her uygulama listelediğiniz grupları kabul eder |
 | **Gelişmiş gözlemlenebilirlik** | OpenTelemetry izleri, Prometheus `/metrics`, hazır Grafana panoları |
 | **Geliştirici portalı** | Swagger UI, servis başına OpenAPI dışa aktarma, API kataloğu |
@@ -274,7 +289,7 @@ kurulumda ve yeniden başlatmadan devreye girer.
 | Saniyede istek | rota başına 10 | lisanstaki gateway-geneli `max_rps` (0 = sınırsız) |
 | Lisanslı modüller | kapalı | lisansınızdaki modüller |
 | Süre sınırı | yok | lisans süresi, 60 gün önceden uyarı |
-| Etkinleştirme | pakette | lisans dosyasını **Operasyonlar → Lisans** ekranından yükleyin — anında geçerli |
+| Etkinleştirme | pakette | `.env`'de `ORG_ID`'yi lisansın kurumuna ayarlayın, `docker compose up -d`, sonra lisans dosyasını **Operasyonlar → Lisans** ekranından yükleyin — anında geçerli (bkz. [Lisans](#lisans)) |
 
 Tavanı aşan istek `429 License RPS limit exceeded (… req/s per route — restricted mode)` alır; altıncı
 rota `403 Route limit exceeded: 5/5` ile reddedilir.
@@ -295,7 +310,17 @@ rota `403 Route limit exceeded: 5/5` ile reddedilir.
 `latest`'e — ayarlayın, sonra `docker compose pull` ve `docker compose up -d`
 çalıştırın; veri korunur. Her [sürüm kaydındaki](https://github.com/hisar-gateway/hisar-demo/releases)
 zip kendi sürümüne sabitlidir. Kayıt defteri yalnızca yakın sürümleri tutar;
-eski bir sürüm zamanla indirilemez olur.
+eski bir sürüm zamanla indirilemez olur. Bunun yerine yeni bir zip'in
+dosyalarını mı alıyorsunuz? Kendi `.env` dosyanızı koruyun: verinizin
+oluşturulduğu sırlar ondadır. (Sırları dolu gelen eski bir paketten kurulmuş
+bir kurulum o değerlerle çalışmayı sürdürür; kurulum komutu ve ağ geçidi logu
+bunu ve nasıl değiştirileceğini söyler.) Bir lisans yalnız `.env`'deki `ORG_ID`
+onun kurumunu adlandırıyorsa geçerlidir: lisansı `ORG_ID` boşken yüklediyseniz,
+yükseltmeden önce `ORG_ID`'yi lisansın kurumuna ayarlayın —
+`GET /api/admin/system/license` yanıtındaki `org_id`; **Operasyonlar → Lisans →
+Dışa aktar**'ın kaydettiği dosyanın adı da odur (`<org_id>.license.json`) —
+yoksa yükseltilen ağ geçidi, siz ayarlayıp `docker compose up -d` çalıştırana
+kadar ücretsiz sürüm olarak çalışır.
 
 **Kaldırma.** `docker compose down -v --rmi all`, sonra klasörü silin.
 
@@ -306,6 +331,8 @@ eski bir sürüm zamanla indirilemez olur.
 | `port is already allocated` ya da `address already in use` | 8080 ya da 3000'i başka bir program kullanıyor — [başka portlar seçin](#portlar) |
 | `Cannot connect to the Docker daemon` ya da `error during connect` | Docker çalışmıyor: Docker Desktop'ı başlatın ya da Linux'ta `sudo systemctl start docker` |
 | `exec format error` | ARM bir makine — imajlar şimdilik yalnızca amd64 |
+| `required variable … is missing a value: first run 'docker compose -f setup.yml run --rm setup'` | Bu kurulumun sırları henüz `.env` içinde değil — o komutu, ardından yeniden `docker compose up -d` çalıştırın |
+| Kurulum komutu `This installation already has data` diyor | `.env` sırlarını yitirmiş ama önceki bir başlatmanın verisi duruyor — o verinin oluşturulduğu `.env` dosyasını geri koyun ya da `docker compose down -v` ile baştan başlayın |
 | `INITIAL ADMIN` satırı yok | Ağ geçidi hâlâ açılıyor — bir dakika bekleyip komutu yeniden çalıştırın. Veride önceki bir başlatmadan kalan bir kullanıcı varsa [Giriş](#giriş) bölümüne bakın |
 | `apigateway` `starting`'de kalıyor ya da `unhealthy` oluyor | Nedenini `docker compose logs apigateway` söyler. Önce SurrealDB, Redis ve Elasticsearch'ü bekler; Apple silicon'da ilk başlatma daha uzun sürer |
 | `elasticsearch` 137 koduyla çıkıyor | Belleği yetmedi — Docker'a daha fazla bellek verin (macOS'ta: Docker Desktop → Settings → Resources) |
@@ -315,7 +342,11 @@ eski bir sürüm zamanla indirilemez olur.
 ## Notlar
 
 - Swagger UI (`/swagger-ui`) ve `/metrics` lisanslı modüllere aittir (Geliştirici
-  Portalı, Gelişmiş Gözlemlenebilirlik); ücretsiz sürümde 404 döner.
+  Portalı, Gelişmiş Gözlemlenebilirlik); ücretsiz sürümde 404 döner. Lisansla
+  da, kimin çağırabileceğini siz yazana kadar kimseye yanıt vermezler: bu
+  düzende onları API portundan ayıran ayrı bir giriş noktası olmadığından
+  `.env` ikisini kapalı getirir (`DOCS_ALLOW_CIDRS`, `METRICS_ALLOW_CIDRS`) ve
+  oraya hangi adresin yazılacağını açıklar.
 - Bu bir değerlendirme düzenidir: tek ağ geçidi, düz HTTP ve başlangıçta
   üretilen bir imza anahtarı. Üretim kurulumları birden çok ağ geçidini bir TLS
   kenarının arkasında, yönetim konsolu ile API trafiği ayrı giriş noktalarında
@@ -327,3 +358,18 @@ Lisanslar kuruluş başınadır, çevrimdışı imzalanır (Ed25519) ve yönetim
 konsolunda **Operasyonlar → Lisans** ekranından yüklenir; lisans adını verdiği
 modülleri ve kapasiteyi açar, bitişten 60 gün önce uyarır. Fiyat ve lisans için
 [hisar-gateway.com](https://hisar-gateway.com).
+
+Bir lisans yalnız `ORG_ID`'si onun kurumunu adlandıran kurulumda geçerlidir.
+Paketin `.env`'i lisanssız kurulumun yer tutucusu `ORG_ID=demo` ile gelir;
+`demo` kurumuna lisans düzenlenmez. Bir lisansı — deneme lisansı dahil —
+etkinleştirmek için:
+
+1. `.env`'e `ORG_ID=<lisans e-postasında ya da lisansta adı geçen kurum>` yazın.
+2. `docker compose up -d` çalıştırın (ağ geçidi bununla yeniden başlar).
+3. `.lic` dosyasını **Operasyonlar → Lisans** ekranından yükleyin.
+
+`ORG_ID` hâlâ `demo` iken yüklenen lisans
+`Invalid license: this license is for the organisation 'X' and ORG_ID is not set: set ORG_ID=X, restart the gateway, then load the license`
+ile, `ORG_ID`'de başka bir kurum yazılıyken
+`Invalid license: this license is for the organisation 'X', this gateway's ORG_ID is 'Y'`
+ile reddedilir.
