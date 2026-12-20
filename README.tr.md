@@ -352,6 +352,10 @@ kadar ücretsiz sürüm olarak çalışır.
   kenarının arkasında, yönetim konsolu ile API trafiği ayrı giriş noktalarında
   çalıştırır.
 
+## Güvenlik
+
+Güvenlik açıklarını herkese açık bir issue ile değil **security@hisar-gateway.com** adresine bildirin — ne göndereceğiniz ve ne kadar sürede yanıt ve düzeltme verdiğimiz için [SECURITY.md](SECURITY.md). Releases sayfasındaki her sürüm bir yazılım bileşen listesi taşır (`hisar-vX.Y.Z-*.cdx.json`, CycloneDX).
+
 ## Lisans
 
 Lisanslar kuruluş başınadır, çevrimdışı imzalanır (Ed25519) ve yönetim

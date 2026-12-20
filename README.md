@@ -349,6 +349,10 @@ until you set it and run `docker compose up -d`.
   created at start. Production installations run several gateways behind a TLS
   edge, with the admin console and API traffic on separate entrypoints.
 
+## Security
+
+Report security vulnerabilities to **security@hisar-gateway.com**, not in a public issue — see [SECURITY.md](SECURITY.md) for what to send and how quickly we answer and fix. Each release on the Releases page carries a software bill of materials (`hisar-vX.Y.Z-*.cdx.json`, CycloneDX).
+
 ## Licence
 
 Licences are per organization, signed offline (Ed25519) and uploaded in the
