@@ -110,12 +110,15 @@ git'i mi tercih ediyorsunuz? `git clone https://github.com/hisar-gateway/hisar-d
 aynı dosyaları getirir; `main` dalı en yeni sürümü izler.
 
 **Kurulum komutu.** Paket hiçbir sır taşımaz. `setup.yml`, `.env` içinde
-yalnızca bu kuruluma ait üç sır üretir: saklanan upstream sırlarını şifreleyen
-anahtar (`SERVICE_ENC_KEY`) ile SurrealDB ve Redis parolaları. İlk başlatmadan
-önce bir kez çalışır; dolu bir değeri asla değiştirmez, biri boşken de
-`docker compose up -d` bu komutu göstererek durur. `.env` dosyasının bir
-kopyasını yedeklerinizle birlikte saklayın — saklanan sırlar yalnızca
-yazıldıkları anahtarla okunabilir.
+yalnızca bu kuruluma ait dört sır üretir: saklanan upstream sırlarını
+şifreleyen anahtar (`SERVICE_ENC_KEY`), dış çağıranların saklandığı özetlerin
+anahtarı (`ACTOR_DIGEST_KEY`) ile SurrealDB ve Redis parolaları. İlk
+başlatmadan önce bir kez çalışır; dolu bir değeri asla değiştirmez, biri
+boşken de `docker compose up -d` bu komutu göstererek durur. Önceki bir
+paketten güncellemeden sonra bir kez daha çalıştırın: `ACTOR_DIGEST_KEY`
+ekler. `.env` dosyasının bir kopyasını yedeklerinizle birlikte saklayın —
+saklanan sırlar yalnızca yazıldıkları anahtarla okunabilir, gateway de ilk
+kullandığından başka bir `ACTOR_DIGEST_KEY` ile açılmaz.
 
 ## Giriş
 

@@ -2,9 +2,10 @@
 #
 #   docker compose -f setup.yml run --rm setup
 #
-# Creates the three secrets of this installation in .env, once, before the
-# first `docker compose up -d`:
+# Creates the secrets of this installation in .env, once, before the first
+# `docker compose up -d`:
 #   SERVICE_ENC_KEY     encrypts stored upstream / identity-provider secrets
+#   ACTOR_DIGEST_KEY    keys the digests external callers are stored by
 #   DATABASE_PASSWORD   SurrealDB
 #   REDIS_PASSWORD      Redis
 # Every installation gets its own — nothing secret ships in the bundle. A value
@@ -67,9 +68,18 @@ services:
         if [ -n "$$missing" ] && [ -n "$$(ls -A /existing/surrealdb 2>/dev/null)" ]; then
           echo "Not set in .env:$$missing" >&2
           echo "This installation already has data, created with other values, so new ones are not generated." >&2
-          echo "  - Keep the data: copy SERVICE_ENC_KEY, DATABASE_PASSWORD and REDIS_PASSWORD from the .env it was created with (bundles before this one shipped them filled in), then run 'docker compose up -d'." >&2
+          echo "  - Keep the data: copy SERVICE_ENC_KEY, DATABASE_PASSWORD, REDIS_PASSWORD and ACTOR_DIGEST_KEY (if it had one) from the .env it was created with (bundles before this one shipped them filled in), then run 'docker compose up -d'." >&2
           echo "  - Start over: 'docker compose down -v' deletes the data; then run this command again." >&2
           exit 1
+        fi
+
+        # ACTOR_DIGEST_KEY: the gateway does not start without it, so nothing
+        # stored depends on a key an installation lacks - one is made also
+        # when data from an earlier start exists (an update from a bundle
+        # without it).
+        if [ -z "$$(value ACTOR_DIGEST_KEY)" ]; then
+          put ACTOR_DIGEST_KEY "$$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
+          echo "Generated ACTOR_DIGEST_KEY."
         fi
 
         for name in $$missing; do
@@ -95,9 +105,9 @@ services:
         fi
 
         if [ -n "$$missing" ]; then
-          echo "The secrets of this installation are in .env. Keep a copy of that file with your backups: without SERVICE_ENC_KEY the stored upstream secrets cannot be read."
+          echo "The secrets of this installation are in .env. Keep a copy of that file with your backups: without SERVICE_ENC_KEY the stored upstream secrets cannot be read, and without ACTOR_DIGEST_KEY the gateway does not start."
         elif [ -z "$$published" ]; then
-          echo "Nothing to do: the three secrets are already set."
+          echo "Nothing to do: the secrets are already set."
         fi
         echo "Next: docker compose up -d"
 

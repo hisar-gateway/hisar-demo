@@ -77,6 +77,7 @@ services:
       # `docker compose` instead of starting a gateway that stores upstream
       # secrets unencrypted.
       - SERVICE_ENC_KEY=${SERVICE_ENC_KEY:?first run 'docker compose -f setup.yml run --rm setup' - it creates the secrets of this installation in .env}
+      - ACTOR_DIGEST_KEY=${ACTOR_DIGEST_KEY:?run 'docker compose -f setup.yml run --rm setup' - it creates the secrets of this installation in .env}
     volumes:
       # GeoIP database uploaded in the console (Operations → System → Geo
       # blocking), kept across image updates. The container runs as uid 1000.

@@ -109,13 +109,16 @@ Installing on a server that others can reach? Read
 Prefer git? `git clone https://github.com/hisar-gateway/hisar-demo.git` brings
 the same files; its `main` branch follows the newest release.
 
-**The setup command.** The bundle ships no secret. `setup.yml` creates three
+**The setup command.** The bundle ships no secret. `setup.yml` creates four
 in `.env`, for this installation only: the key that encrypts stored upstream
-secrets (`SERVICE_ENC_KEY`) and the SurrealDB and Redis passwords. It runs
+secrets (`SERVICE_ENC_KEY`), the key of the digests external callers are
+stored by (`ACTOR_DIGEST_KEY`) and the SurrealDB and Redis passwords. It runs
 once, before the first start; a value that is already set is never replaced,
 and `docker compose up -d` stops with a pointer to it while one is empty.
-Keep a copy of `.env` with your backups — the stored secrets can only be read
-with the key they were written with.
+After an update from an earlier bundle, run it once more: it adds
+`ACTOR_DIGEST_KEY`. Keep a copy of `.env` with your backups — the stored
+secrets can only be read with the key they were written with, and the gateway
+does not start with another `ACTOR_DIGEST_KEY` than the one it first used.
 
 ## Sign in
 
