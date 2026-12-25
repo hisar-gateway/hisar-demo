@@ -31,7 +31,7 @@ services:
     restart: unless-stopped
 
   surrealdb:
-    image: surrealdb/surrealdb:v3.3.0
+    image: surrealdb/surrealdb:v3.3.5
     user: "0:0"
     command: start --user ${DATABASE_USER:-root} --pass ${DATABASE_PASSWORD:?first run 'docker compose -f setup.yml run --rm setup' - it creates the secrets of this installation in .env} --bind 0.0.0.0:8000 surrealkv:///data/database
     volumes:
