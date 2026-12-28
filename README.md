@@ -59,7 +59,7 @@ You need:
    unzip hisar-demo.zip && cd hisar-demo
    docker compose -f setup.yml run --rm setup     # once: creates this installation's secrets in .env
    docker compose up -d
-   docker compose logs apigateway | grep "INITIAL ADMIN"
+   docker compose exec apigateway cat /app/initial-admin-password
    ```
 
    No `unzip`? `python3 -m zipfile -e hisar-demo.zip .` does the same.
@@ -82,7 +82,7 @@ Installing on a server that others can reach? Read
    unzip hisar-demo.zip && cd hisar-demo
    docker compose -f setup.yml run --rm setup     # once: creates this installation's secrets in .env
    docker compose up -d
-   docker compose logs apigateway | grep "INITIAL ADMIN"
+   docker compose exec apigateway cat /app/initial-admin-password
    ```
 
 ### Windows
@@ -100,7 +100,7 @@ Installing on a server that others can reach? Read
    cd hisar-demo
    docker compose -f setup.yml run --rm setup     # once: creates this installation's secrets in .env
    docker compose up -d
-   docker compose logs apigateway | Select-String "INITIAL ADMIN"
+   docker compose exec apigateway cat /app/initial-admin-password
    ```
 
    Inside a WSL distribution such as Ubuntu — with Docker Desktop's WSL
@@ -124,19 +124,16 @@ does not start with another `ACTOR_DIGEST_KEY` than the one it first used.
 
 The first start takes a few minutes, mostly downloading. `docker compose ps`
 lists `apigateway` as `healthy` once it is ready, and the password command
-prints one line:
+prints the first administrator's temporary password — one line, nothing else.
+It is kept in a file inside the gateway's container and never written to a log.
 
-```text
-… 🔐 INITIAL ADMIN CREATED — email: demo@hisar-gateway.com  password: …
-```
+Open **http://localhost:8080** and sign in as `demo@hisar-gateway.com` with that
+password; the sign-in page asks for a password of your own right away.
 
-Open **http://localhost:8080**, sign in with that e-mail and password, then
-choose your own password from the account menu → **Profile**.
-
-The password is printed once, at the very first start, and only the log keeps
-it — changing `.env` recreates the container and empties its log. Lost it
+The password is made once, at the very first start, and only that file keeps
+it — changing `.env` recreates the container and the file goes with it. Lost it
 before signing in? `docker compose down -v` deletes everything, and the next
-`docker compose up -d` prints a new one.
+`docker compose up -d` makes a new one.
 
 | | Address |
 |---|---|
@@ -334,7 +331,7 @@ until you set it and run `docker compose up -d`.
 | `exec format error` | An ARM machine — the images are amd64-only for now |
 | `required variable … is missing a value: first run 'docker compose -f setup.yml run --rm setup'` | The secrets of this installation are not in `.env` yet — run that command, then `docker compose up -d` again |
 | The setup command says `This installation already has data` | `.env` lost its secrets but the data of an earlier start is still there — put back the `.env` that data was created with, or start over with `docker compose down -v` |
-| No `INITIAL ADMIN` line | The gateway is still starting — wait a minute and run the command again. If the data already holds a user from an earlier start, see [Sign in](#sign-in) |
+| `No such file` from the password command | The gateway is still starting — wait a minute and run the command again. If the data already holds a user from an earlier start, see [Sign in](#sign-in) |
 | `apigateway` stays `starting` or turns `unhealthy` | `docker compose logs apigateway` says why. It waits for SurrealDB, Redis and Elasticsearch first; on Apple silicon the first start takes longer |
 | `elasticsearch` exits with code 137 | It ran out of memory — give Docker more (on macOS: Docker Desktop → Settings → Resources) |
 | Elasticsearch log: `max virtual memory areas vm.max_map_count [65530] is too low` | Linux: `sudo sysctl -w vm.max_map_count=262144`, and add `vm.max_map_count=262144` to `/etc/sysctl.conf` to keep it |

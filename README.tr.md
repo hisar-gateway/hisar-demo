@@ -59,7 +59,7 @@ Gerekenler:
    unzip hisar-demo.zip && cd hisar-demo
    docker compose -f setup.yml run --rm setup     # bir kez: bu kurulumun sırlarını .env içinde üretir
    docker compose up -d
-   docker compose logs apigateway | grep "INITIAL ADMIN"
+   docker compose exec apigateway cat /app/initial-admin-password
    ```
 
    `unzip` yok mu? `python3 -m zipfile -e hisar-demo.zip .` aynı işi görür.
@@ -82,7 +82,7 @@ Başkalarının erişebildiği bir sunucuya mı kuruyorsunuz? İlk başlatmadan 
    unzip hisar-demo.zip && cd hisar-demo
    docker compose -f setup.yml run --rm setup     # bir kez: bu kurulumun sırlarını .env içinde üretir
    docker compose up -d
-   docker compose logs apigateway | grep "INITIAL ADMIN"
+   docker compose exec apigateway cat /app/initial-admin-password
    ```
 
 ### Windows
@@ -100,7 +100,7 @@ Başkalarının erişebildiği bir sunucuya mı kuruyorsunuz? İlk başlatmadan 
    cd hisar-demo
    docker compose -f setup.yml run --rm setup     # bir kez: bu kurulumun sırlarını .env içinde üretir
    docker compose up -d
-   docker compose logs apigateway | Select-String "INITIAL ADMIN"
+   docker compose exec apigateway cat /app/initial-admin-password
    ```
 
    Ubuntu gibi bir WSL dağıtımının içinde — Docker Desktop'ın WSL entegrasyonu
@@ -123,20 +123,17 @@ kullandığından başka bir `ACTOR_DIGEST_KEY` ile açılmaz.
 ## Giriş
 
 İlk başlatma birkaç dakika sürer, çoğu indirmedir. Hazır olunca
-`docker compose ps` `apigateway`'i `healthy` gösterir ve parola komutu tek
-satır yazar:
+`docker compose ps` `apigateway`'i `healthy` gösterir ve parola komutu ilk
+yöneticinin geçici parolasını yazar — tek satır, başka bir şey değil. Parola
+ağ geçidinin konteynerindeki bir dosyada durur, hiçbir log'a yazılmaz.
 
-```text
-… 🔐 INITIAL ADMIN CREATED — email: demo@hisar-gateway.com  password: …
-```
+**http://localhost:8080** adresini açın, `demo@hisar-gateway.com` ve bu parolayla
+giriş yapın; giriş sayfası hemen kendi parolanızı belirlemenizi ister.
 
-**http://localhost:8080** adresini açın, bu e-posta ve parolayla giriş yapın,
-sonra hesap menüsü → **Profil** ekranından kendi parolanızı belirleyin.
-
-Parola yalnızca ilk başlatmada, bir kez yazılır ve yalnızca logda durur —
-`.env`'i değiştirmek container'ı yeniden oluşturur ve logu boşaltır. Giriş
+Parola yalnızca ilk başlatmada, bir kez üretilir ve yalnızca o dosyada durur —
+`.env`'i değiştirmek container'ı yeniden oluşturur, dosya da onunla gider. Giriş
 yapmadan kaybettiniz mi? `docker compose down -v` her şeyi siler, ardından
-`docker compose up -d` yeni bir parola yazar.
+`docker compose up -d` yeni bir parola üretir.
 
 | | Adres |
 |---|---|
@@ -336,7 +333,7 @@ kadar ücretsiz sürüm olarak çalışır.
 | `exec format error` | ARM bir makine — imajlar şimdilik yalnızca amd64 |
 | `required variable … is missing a value: first run 'docker compose -f setup.yml run --rm setup'` | Bu kurulumun sırları henüz `.env` içinde değil — o komutu, ardından yeniden `docker compose up -d` çalıştırın |
 | Kurulum komutu `This installation already has data` diyor | `.env` sırlarını yitirmiş ama önceki bir başlatmanın verisi duruyor — o verinin oluşturulduğu `.env` dosyasını geri koyun ya da `docker compose down -v` ile baştan başlayın |
-| `INITIAL ADMIN` satırı yok | Ağ geçidi hâlâ açılıyor — bir dakika bekleyip komutu yeniden çalıştırın. Veride önceki bir başlatmadan kalan bir kullanıcı varsa [Giriş](#giriş) bölümüne bakın |
+| Parola komutu `No such file` diyor | Ağ geçidi hâlâ açılıyor — bir dakika bekleyip komutu yeniden çalıştırın. Veride önceki bir başlatmadan kalan bir kullanıcı varsa [Giriş](#giriş) bölümüne bakın |
 | `apigateway` `starting`'de kalıyor ya da `unhealthy` oluyor | Nedenini `docker compose logs apigateway` söyler. Önce SurrealDB, Redis ve Elasticsearch'ü bekler; Apple silicon'da ilk başlatma daha uzun sürer |
 | `elasticsearch` 137 koduyla çıkıyor | Belleği yetmedi — Docker'a daha fazla bellek verin (macOS'ta: Docker Desktop → Settings → Resources) |
 | Elasticsearch logu: `max virtual memory areas vm.max_map_count [65530] is too low` | Linux: `sudo sysctl -w vm.max_map_count=262144`; kalıcı olması için `/etc/sysctl.conf` dosyasına `vm.max_map_count=262144` ekleyin |
